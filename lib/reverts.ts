@@ -51,3 +51,13 @@ export function formatDuration(ms: number) {
   if (h < 48) return `${h}h ${m % 60}m`;
   return `${Math.floor(h / 24)}d ${h % 24}h`;
 }
+
+// Turns wikitext links in an edit summary into plain text:
+// [[Special:Contributions/X|X]] -> X, [[Page]] -> Page, /* Section */ -> Section:
+export function plainComment(c = "") {
+  return c
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
+    .replace(/\/\*\s*(.*?)\s*\*\//g, "$1:")
+    .replace(/\s+/g, " ")
+    .trim();
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { apiGet, wikiLink } from "@/lib/wiki";
-import { diffUrl, findRestores, formatDuration, type Restore, type Rev } from "@/lib/reverts";
+import { diffUrl, findRestores, formatDuration, plainComment, type Restore, type Rev } from "@/lib/reverts";
 import ExampleButton from "@/components/ExampleButton";
 
 const STREAM = "https://stream.wikimedia.org/v2/stream/recentchange";
@@ -303,7 +303,7 @@ export default function ListenerTool() {
                       {r.restore.comment && (
                         <>
                           <br />
-                          <span className="muted comment">{r.restore.comment}</span>
+                          <span className="muted comment">{plainComment(r.restore.comment)}</span>
                         </>
                       )}
                     </td>
