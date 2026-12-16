@@ -109,3 +109,5 @@ label.check input { min-width: 0; width: auto; }
 .good { color: var(--up); }
 .bad { color: var(--down); }
 h2 .good, h2 .bad { font-size: 0.85em; font-weight: 600; }
+button.secondary { background: var(--card); color: var(--accent); }
+.center { text-align: center; }

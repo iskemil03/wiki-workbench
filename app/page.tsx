@@ -30,7 +30,7 @@ const tools = [
     href: "/sources",
     name: "Shared Source Finder",
     blurb: "Compare the citations of two to five articles and find the sources they share.",
-    ready: false,
+    ready: true,
   },
 ];
 

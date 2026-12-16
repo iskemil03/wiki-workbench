@@ -1,8 +1,13 @@
-export default function Page() {
-  return (
-    <section>
-      <h1>Coming soon</h1>
-      <p className="muted">This tool is not built yet.</p>
-    </section>
-  );
+"use client";
+
+import dynamic from "next/dynamic";
+
+// Rendered only in the browser: it parses article HTML and reads saved recent searches.
+const SourceFinderTool = dynamic(() => import("@/components/SourceFinderTool"), {
+  ssr: false,
+  loading: () => <p className="muted">Loading…</p>,
+});
+
+export default function SourcesPage() {
+  return <SourceFinderTool />;
 }
