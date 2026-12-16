@@ -133,6 +133,8 @@ export default function TitleGrepTool() {
       if (partial) n.push("More than 5,000 titles start with this prefix, so only the first 5,000 were loaded. Use a longer prefix.");
       if (toCheck.length > MAX_CHECK)
         n.push(`Only the first ${MAX_CHECK} proposed titles were checked for existing pages.`);
+      if (items.length === 0)
+        n.push(`No titles in the ${NAMESPACES[query.ns]} namespace start with "${prefix}". Check the namespace and prefix.`);
       if (items.length > 0 && proposed.length === 0) n.push(`${items.length} titles matched the prefix, but none would change.`);
       setNotes(n);
       setRows(proposed);
