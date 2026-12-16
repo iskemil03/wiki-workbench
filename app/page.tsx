@@ -3,6 +3,8 @@ import Link from "next/link";
 const tools = [
   {
     href: "/stats",
+    cls: "t-stats",
+    icon: "St",
     name: "User & Admin Stats",
     blurb:
       "Edit counts by namespace and admin actions by type, with two equal-length periods side by side.",
@@ -10,24 +12,32 @@ const tools = [
   },
   {
     href: "/title-grep",
+    cls: "t-grep",
+    icon: "Tg",
     name: "Title Grep",
     blurb: "Match page titles with a pattern and preview a batch rename, with conflicts flagged.",
     ready: true,
   },
   {
     href: "/template-count",
+    cls: "t-tc",
+    icon: "Tc",
     name: "TemplateCount",
     blurb: "See which pages use one template, the other, or both, and export the list.",
     ready: true,
   },
   {
     href: "/listener",
+    cls: "t-rc",
+    icon: "Rc",
     name: "Recent Changes Listener",
     blurb: "Follow a few pages live and spot edits that restore an earlier version.",
     ready: true,
   },
   {
     href: "/sources",
+    cls: "t-src",
+    icon: "Sf",
     name: "Shared Source Finder",
     blurb: "Compare the citations of two to five articles and find the sources they share.",
     ready: true,
@@ -74,12 +84,24 @@ export default function Home() {
         <h1>Wiki Workbench</h1>
         <p>
           Tools for English Wikipedia editors, patrollers and administrators who work across many
-          pages at once.
+          pages at once. Every tool reads public data live from Wikipedia, needs no account, and has a
+          &ldquo;Try an example&rdquo; button.
         </p>
+        <div className="hero-actions">
+          <Link href="/stats" className="primary">
+            Start with User &amp; Admin Stats
+          </Link>
+          <Link href="/help" className="ghost">
+            New to Wikipedia jargon? Read the help
+          </Link>
+        </div>
       </section>
       <section className="cards">
         {tools.map((t) => (
-          <Link key={t.href} href={t.href} className="card">
+          <Link key={t.href} href={t.href} className={`card ${t.cls}`}>
+            <span className="card-icon" aria-hidden="true">
+              {t.icon}
+            </span>
             <h2>
               {t.name} {!t.ready && <span className="badge">Coming soon</span>}
             </h2>

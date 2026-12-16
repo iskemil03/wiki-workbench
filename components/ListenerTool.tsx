@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiGet, wikiLink } from "@/lib/wiki";
 import { diffUrl, findRestores, formatDuration, plainComment, type Restore, type Rev } from "@/lib/reverts";
 import ExampleButton from "@/components/ExampleButton";
+import Hint from "@/components/Hint";
 
 const STREAM = "https://stream.wikimedia.org/v2/stream/recentchange";
 const WATCH_KEY = "ww-listener-watch";
@@ -202,6 +203,9 @@ export default function ListenerTool() {
         puts the page back to an earlier version, byte for byte), then follows Wikipedia&apos;s live edit feed and checks
         every new edit to those pages.
       </p>
+      <Hint anchor="listener">
+        pick a few pages that get vandalized or argued over. The app finds edits that were undone (reverts), who undid them and how fast, flags possible edit wars, and can watch the pages live.
+      </Hint>
 
       <form
         className="form"

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiGet, apiList, nsName, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import ExampleButton from "@/components/ExampleButton";
+import Hint from "@/components/Hint";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import { readUrl, writeUrl } from "@/lib/urlstate";
 
@@ -350,6 +351,9 @@ export default function StatsTool() {
         Counts a user&apos;s public edits by namespace and logged actions by type, for the dates you
         pick and for the period of the same length just before it.
       </p>
+      <Hint anchor="stats">
+        type any Wikipedia username to see how much that person edited, and which admin actions they took, in the dates you pick compared with the same-length period before. It answers questions like &ldquo;is this admin less active than last month?&rdquo;
+      </Hint>
       <form
         className="form"
         onSubmit={(e) => {

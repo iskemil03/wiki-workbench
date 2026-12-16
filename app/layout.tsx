@@ -14,6 +14,7 @@ const nav = [
   { href: "/template-count", label: "TemplateCount" },
   { href: "/listener", label: "Recent Changes Listener" },
   { href: "/sources", label: "Shared Source Finder" },
+  { href: "/help", label: "Help" },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -30,6 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="site-header">
           <Link href="/" className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              W
+            </span>
             Wiki Workbench
           </Link>
           <nav>

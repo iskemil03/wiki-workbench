@@ -5,6 +5,7 @@ import { apiGet, apiList, NAMESPACES, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
 import ExampleButton from "@/components/ExampleButton";
+import Hint from "@/components/Hint";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import { readUrl, writeUrl } from "@/lib/urlstate";
 
@@ -194,6 +195,9 @@ export default function TitleGrepTool() {
         Finds pages whose titles start with a prefix and previews them renamed. Problems are flagged before anything is
         moved. The app never moves pages; you do that on Wikipedia.
       </p>
+      <Hint anchor="title-grep">
+        when a group of pages needs new names (for example, a WikiProject renames itself), this lists every page that would be renamed and warns you about names that are already taken or would collide, before anyone moves anything.
+      </Hint>
       <form
         className="form"
         onSubmit={(e) => {

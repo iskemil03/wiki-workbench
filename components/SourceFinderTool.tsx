@@ -6,6 +6,7 @@ import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
 import { extractCitations, type Citation } from "@/lib/citations";
 import ExampleButton from "@/components/ExampleButton";
+import Hint from "@/components/Hint";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import { readUrl, writeUrl } from "@/lib/urlstate";
 
@@ -89,6 +90,9 @@ export default function SourceFinderTool() {
         Compares the citations in two to five articles and shows which sources they share. Sources are matched by DOI,
         then ISBN, then web address (archived copies count as the original).
       </p>
+      <Hint anchor="sources">
+        paste a few related articles to see which books, papers and websites they cite in common, and which sources only one of them uses.
+      </Hint>
       <form
         className="form"
         onSubmit={(e) => {

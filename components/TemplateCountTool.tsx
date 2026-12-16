@@ -5,6 +5,7 @@ import { apiGet, apiList, NAMESPACES, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
 import ExampleButton from "@/components/ExampleButton";
+import Hint from "@/components/Hint";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import { readUrl, writeUrl } from "@/lib/urlstate";
 
@@ -130,6 +131,9 @@ export default function TemplateCountTool() {
       <p className="muted">
         Counts the pages that use a template. With two templates, it shows which pages use both and which use only one.
       </p>
+      <Hint anchor="template-count">
+        a template is a reusable box or snippet, like the info box on the right of many articles. This shows which pages use one template, the other, or both, so you can plan a cleanup.
+      </Hint>
       <form
         className="form"
         onSubmit={(e) => {
