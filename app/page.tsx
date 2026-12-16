@@ -24,7 +24,7 @@ const tools = [
     href: "/listener",
     name: "Recent Changes Listener",
     blurb: "Follow a few pages live and spot edits that restore an earlier version.",
-    ready: false,
+    ready: true,
   },
   {
     href: "/sources",

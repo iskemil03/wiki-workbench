@@ -1,0 +1,53 @@
+// Finds "exact restores": an edit whose content hash (SHA-1) matches an
+// earlier revision that is not its direct parent, meaning the edits in
+// between were undone and the page went back to exactly that version.
+
+export type Rev = { revid: number; parentid: number; user?: string; timestamp: string; comment?: string; sha1?: string; size?: number };
+
+export type Restore = {
+  title: string;
+  restore: Rev; // the edit that restored the old text
+  restoredTo: Rev; // the earlier version it went back to
+  firstReverted: Rev;
+  lastReverted: Rev;
+  revertedCount: number;
+  delayMs: number; // from the first reverted edit to the restore
+};
+
+// `revs` must be oldest first.
+export function findRestores(title: string, revs: Rev[]): Restore[] {
+  const out: Restore[] = [];
+  const lastSeen = new Map<string, number>(); // sha1 -> latest index
+  revs.forEach((r, i) => {
+    if (r.sha1) {
+      const j = lastSeen.get(r.sha1);
+      if (j !== undefined && j < i - 1) {
+        out.push({
+          title,
+          restore: r,
+          restoredTo: revs[j],
+          firstReverted: revs[j + 1],
+          lastReverted: revs[i - 1],
+          revertedCount: i - j - 1,
+          delayMs: Date.parse(r.timestamp) - Date.parse(revs[j + 1].timestamp),
+        });
+      }
+      lastSeen.set(r.sha1, i);
+    }
+  });
+  return out;
+}
+
+export function diffUrl(from: number, to: number) {
+  return `https://en.wikipedia.org/w/index.php?diff=${to}&oldid=${from}`;
+}
+
+export function formatDuration(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h}h ${m % 60}m`;
+  return `${Math.floor(h / 24)}d ${h % 24}h`;
+}

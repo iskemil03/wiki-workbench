@@ -111,3 +111,9 @@ label.check input { min-width: 0; width: auto; }
 h2 .good, h2 .bad { font-size: 0.85em; font-weight: 600; }
 button.secondary { background: var(--card); color: var(--accent); }
 .center { text-align: center; }
+button.go { background: var(--up); border-color: var(--up); }
+button.danger { background: var(--down); border-color: var(--down); }
+.live { color: var(--up); font-weight: 600; }
+tr.dim td { opacity: 0.5; }
+.comment { display: inline-block; max-width: 340px; overflow-wrap: anywhere; }
+.panel + .panel { margin-top: 16px; }
