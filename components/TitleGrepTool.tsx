@@ -88,6 +88,7 @@ export default function TitleGrepTool() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
   const [onlyProblems, setOnlyProblems] = useState(false);
+  const [copiedRm, setCopiedRm] = useState(0);
 
   async function run(query: Query) {
     setError("");
@@ -173,6 +174,15 @@ export default function TitleGrepTool() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function copyMoveRequest() {
+    const ready = (rows ?? []).filter((r) => r.status === "ok");
+    const lines = ready.flatMap((r, i) => [`| current${i + 1} = ${r.from}`, `| new${i + 1} = ${r.to}`]);
+    const text = ["{{subst:Requested move", ...lines, "| reason = ", "}}"].join("\n");
+    await navigator.clipboard.writeText(text);
+    setCopiedRm(ready.length);
+    setTimeout(() => setCopiedRm(0), 2500);
+  }
 
   const problems = rows?.filter((r) => r.status !== "ok").length ?? 0;
   const shown = rows ? (onlyProblems ? rows.filter((r) => r.status !== "ok") : rows) : [];
@@ -301,6 +311,14 @@ export default function TitleGrepTool() {
                 <input type="checkbox" checked={onlyProblems} onChange={(e) => setOnlyProblems(e.target.checked)} />
                 Problems only
               </label>
+              <button
+                className="chip"
+                disabled={rows.length === problems}
+                title="Copies the rows marked Ready as a Requested moves template to paste on a talk page"
+                onClick={copyMoveRequest}
+              >
+                {copiedRm ? `Copied ${copiedRm} moves ✓` : "Copy as move request"}
+              </button>
               <button
                 className="chip"
                 disabled={rows.length === 0}

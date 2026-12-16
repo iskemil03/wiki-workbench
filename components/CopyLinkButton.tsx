@@ -7,7 +7,7 @@ export default function CopyLinkButton() {
   return (
     <button
       type="button"
-      className="chip"
+      className="chip copy-link"
       onClick={async () => {
         await navigator.clipboard.writeText(window.location.href);
         setCopied(true);

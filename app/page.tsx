@@ -34,6 +34,39 @@ const tools = [
   },
 ];
 
+const why = [
+  {
+    tool: "User & Admin Stats",
+    href: "/stats",
+    existing: "XTools Edit Counter",
+    adds: "Two equal-length periods side by side, with the change in every count, instead of one period at a time.",
+  },
+  {
+    tool: "Title Grep",
+    href: "/title-grep",
+    existing: "Grep, CirrusSearch",
+    adds: "Turns a list of matching titles into a rename preview that flags conflicts, then copies a ready move request.",
+  },
+  {
+    tool: "TemplateCount",
+    href: "/template-count",
+    existing: "Toolforge TemplateCount",
+    adds: "Shows which pages use one, the other, or both of two templates, not just a single number.",
+  },
+  {
+    tool: "Recent Changes Listener",
+    href: "/listener",
+    existing: "Huggle",
+    adds: "Follows only the pages you choose and shows each exact restore with both diffs and the time it took.",
+  },
+  {
+    tool: "Shared Source Finder",
+    href: "/sources",
+    existing: "XTools Page History",
+    adds: "Compares citations across two to five articles instead of reporting on one article at a time.",
+  },
+];
+
 export default function Home() {
   return (
     <>
@@ -53,6 +86,36 @@ export default function Home() {
             <p>{t.blurb}</p>
           </Link>
         ))}
+      </section>
+      <section className="panel why">
+        <h2>Why Wiki Workbench?</h2>
+        <p className="muted">
+          Each tool starts from something editors already use and adds the step that is usually done by hand.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>Existing tool</th>
+              <th>What Wiki Workbench adds</th>
+            </tr>
+          </thead>
+          <tbody>
+            {why.map((w) => (
+              <tr key={w.tool}>
+                <td>
+                  <Link href={w.href}>{w.tool}</Link>
+                </td>
+                <td>{w.existing}</td>
+                <td>{w.adds}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted">
+          No account and no database: everything is read live from Wikipedia&apos;s public API, and your recent searches
+          and watch list stay in your own browser.
+        </p>
       </section>
     </>
   );
