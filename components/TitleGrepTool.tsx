@@ -4,6 +4,7 @@ import { useState } from "react";
 import { apiGet, apiList, NAMESPACES, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
+import ExampleButton from "@/components/ExampleButton";
 
 type Query = {
   ns: number;
@@ -20,6 +21,16 @@ type Status = "ok" | "exists" | "duplicate" | "chain" | "invalid";
 type Row = { from: string; to: string; status: Status };
 
 const RECENT_KEY = "ww-titlegrep-recent";
+const EXAMPLE: Query = {
+  ns: 10,
+  advanced: true,
+  oldPrefix: "",
+  newPrefix: "",
+  searchPrefix: "Cite w",
+  pattern: "^Cite w(.*)$",
+  replacement: "Cite x$1",
+  skipRedirects: true,
+};
 const MAX_CHECK = 500; // proposed titles checked for existence (50 per request)
 
 const STATUS_TEXT: Record<Status, string> = {
@@ -203,6 +214,12 @@ export default function TitleGrepTool() {
         <button type="submit" disabled={loading}>
           {loading ? "Searching…" : "Preview"}
         </button>
+        <ExampleButton
+          onClick={() => {
+            setQ(EXAMPLE);
+            run(EXAMPLE);
+          }}
+        />
         <div className="options">
           <label className="check">
             <input type="checkbox" checked={q.advanced} onChange={(e) => setQ({ ...q, advanced: e.target.checked })} />

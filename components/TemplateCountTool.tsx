@@ -4,12 +4,20 @@ import { useState } from "react";
 import { apiGet, apiList, NAMESPACES, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
+import ExampleButton from "@/components/ExampleButton";
 
 type Query = { a: string; b: string; mode: "namespace" | "list"; ns: number; list: string };
 type Group = "both" | "onlyA" | "onlyB" | "allA" | "allB";
 type Result = { a: string; b: string; pagesA: Set<string>; pagesB: Set<string>; partial: boolean; checked?: number };
 
 const RECENT_KEY = "ww-templatecount-recent";
+const EXAMPLE: Query = {
+  a: "Infobox settlement",
+  b: "Coord",
+  mode: "list",
+  ns: 0,
+  list: "Paris\nLyon\nReykjavík\nSeattle\nSpokane, Washington\nPullman, Washington\nEiffel Tower\nMount Rainier",
+};
 const MAX_LIST = 250; // pasted titles per lookup, to keep requests few
 
 function templateTitle(name: string) {
@@ -147,6 +155,12 @@ export default function TemplateCountTool() {
         <button type="submit" disabled={loading}>
           {loading ? "Counting…" : "Count"}
         </button>
+        <ExampleButton
+          onClick={() => {
+            setQ(EXAMPLE);
+            run(EXAMPLE);
+          }}
+        />
         {q.mode === "list" && (
           <label className="wide">
             Page titles, one per line (up to {MAX_LIST})

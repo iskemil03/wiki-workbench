@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { apiList, nsName, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
+import ExampleButton from "@/components/ExampleButton";
 
 type Contrib = { ns: number; timestamp: string };
 type LogEvent = { type: string; action: string; timestamp: string };
@@ -205,6 +206,13 @@ export default function StatsTool() {
         <button type="submit" disabled={loading}>
           {loading ? "Loading…" : "Compare"}
         </button>
+        <ExampleButton
+          onClick={() => {
+            const ex = { ...q, user: "Anomie" };
+            setQ(ex);
+            run(ex);
+          }}
+        />
       </form>
 
       {recent.length > 0 && (
