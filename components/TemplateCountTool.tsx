@@ -235,6 +235,18 @@ export default function TemplateCountTool() {
           <div className="panel">
             <div className="panel-head">
               <h2>{shown.length.toLocaleString()} pages</h2>
+              {shown.length > 0 && (
+                <span className="handoffs">
+                  <a className="handoff" href={`/listener?add=${encodeURIComponent(shown.slice(0, 10).join("|"))}`}>
+                    Watch {Math.min(10, shown.length)} in the Listener →
+                  </a>
+                  {shown.length >= 2 && (
+                    <a className="handoff" href={`/sources?articles=${encodeURIComponent(shown.slice(0, 5).join("|"))}`}>
+                      Compare sources of {Math.min(5, shown.length)} →
+                    </a>
+                  )}
+                </span>
+              )}
               <button
                 className="chip"
                 disabled={shown.length === 0}

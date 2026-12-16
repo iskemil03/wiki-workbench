@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { apiGet, apiList, nsName, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import ExampleButton from "@/components/ExampleButton";
@@ -26,6 +26,7 @@ type PeriodStats = {
   end: Date;
   edits: Map<string, number>;
   pages: Map<string, number>;
+  timecard: number[][]; // [weekday 0=Sun][hour 0-23], UTC
   actions: Map<string, number>;
   totalEdits: number;
   totalActions: number;
@@ -70,11 +71,83 @@ async function fetchPeriod(user: string, start: Date, end: Date, label: string):
     end,
     edits: countBy(contribs.items, (c) => nsName(c.ns)),
     pages: countBy(contribs.items, (c) => c.title),
+    timecard: makeTimecard(contribs.items),
     actions: countBy(logs.items, (l) => (l.type === l.action ? l.type : `${l.type}/${l.action}`)),
     totalEdits: contribs.items.length,
     totalActions: logs.items.length,
     partial: contribs.partial || logs.partial,
   };
+}
+
+function makeTimecard(items: Contrib[]) {
+  const grid = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
+  for (const c of items) {
+    const d = new Date(c.timestamp);
+    grid[d.getUTCDay()][d.getUTCHours()]++;
+  }
+  return grid;
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Edits by weekday and hour (UTC), like XTools' timecard. One hue, light to dark.
+function Timecard({ a, b }: { a: PeriodStats; b: PeriodStats }) {
+  const [which, setWhich] = useState<"b" | "a">("b");
+  const p = which === "b" ? b : a;
+  const max = Math.max(1, ...p.timecard.flat());
+  const level = (n: number) => (n === 0 ? 0 : Math.min(5, Math.ceil((n / max) * 5)));
+  const busiest = p.timecard
+    .flatMap((row, d) => row.map((n, h) => ({ n, d, h })))
+    .sort((x, y) => y.n - x.n)[0];
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2>When they edit (UTC)</h2>
+        <div className="seg">
+          <button className={which === "a" ? "on" : ""} onClick={() => setWhich("a")}>
+            Previous period
+          </button>
+          <button className={which === "b" ? "on" : ""} onClick={() => setWhich("b")}>
+            Selected period
+          </button>
+        </div>
+      </div>
+      <div className="timecard" role="table" aria-label="Edits by weekday and hour">
+        <span />
+        {Array.from({ length: 24 }, (_, h) => (
+          <span key={h} className="tc-hour">
+            {h % 3 === 0 ? h : ""}
+          </span>
+        ))}
+        {p.timecard.map((row, d) => (
+          <Fragment key={d}>
+            <span className="tc-day">{DAYS[d]}</span>
+            {row.map((n, h) => (
+              <span
+                key={h}
+                className={`tc-cell l${level(n)}`}
+                title={`${DAYS[d]} ${String(h).padStart(2, "0")}:00 to ${String(h).padStart(2, "0")}:59 UTC: ${n} edit${n === 1 ? "" : "s"}`}
+              />
+            ))}
+          </Fragment>
+        ))}
+      </div>
+      <div className="tc-foot">
+        <span className="muted">
+          {busiest && busiest.n > 0
+            ? `Busiest hour: ${DAYS[busiest.d]} ${String(busiest.h).padStart(2, "0")}:00 UTC (${busiest.n} edits).`
+            : "No edits in this period."}
+        </span>
+        <span className="tc-legend muted">
+          Fewer <i className="tc-cell l1" />
+          <i className="tc-cell l2" />
+          <i className="tc-cell l3" />
+          <i className="tc-cell l4" />
+          <i className="tc-cell l5" /> More
+        </span>
+      </div>
+    </div>
+  );
 }
 
 // The XTools-style account summary: three small requests.
@@ -183,7 +256,14 @@ function TopPages({ a, b }: { a: PeriodStats; b: PeriodStats }) {
   const top = [...b.pages.entries()].sort((x, y) => y[1] - x[1]).slice(0, 10);
   return (
     <div className="panel">
-      <h2>Most-edited pages in the selected period</h2>
+      <div className="panel-head">
+        <h2>Most-edited pages in the selected period</h2>
+        {top.length > 0 && (
+          <a className="handoff" href={`/listener?add=${encodeURIComponent(top.slice(0, 10).map(([t]) => t).join("|"))}`}>
+            Watch these in the Listener →
+          </a>
+        )}
+      </div>
       {top.length === 0 ? (
         <p className="muted">No edits in the selected period.</p>
       ) : (
@@ -441,6 +521,7 @@ export default function StatsTool() {
               totalB={result.b.totalActions}
               highlight={(k) => ADMIN_LOG_TYPES.has(k.split("/")[0])}
             />
+            <Timecard a={result.a} b={result.b} />
             <TopPages a={result.a} b={result.b} />
           </div>
         </>

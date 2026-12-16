@@ -81,6 +81,7 @@ export default function SourceFinderTool() {
   }, []);
 
   const shared = sources.filter((s) => s.in.size > 1);
+  const domains = topDomains(sources, articles?.length ?? 0);
   const shown = filter === "shared" ? shared : filter === "unique" ? sources.filter((s) => s.in.size === 1) : sources;
 
   return (
@@ -161,6 +162,44 @@ export default function SourceFinderTool() {
               <span className="stat-label">All sources</span>
             </button>
           </div>
+          {domains.length > 0 && (
+            <div className="panel">
+              <div className="panel-head">
+                <h2>Websites cited by more than one article</h2>
+                <a className="handoff" href={`/listener?add=${encodeURIComponent(articles.map((a) => a.title).join("|"))}`}>
+                  Watch these articles in the Listener →
+                </a>
+              </div>
+              <p className="muted">
+                Even when articles cite different pages, they often lean on the same outlets. Counted per website,
+                across all web citations.
+              </p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Website</th>
+                    {articles.map((a) => (
+                      <th key={a.title} className="num">
+                        {a.title}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {domains.map((d) => (
+                    <tr key={d.domain}>
+                      <td>{d.domain}</td>
+                      {articles.map((a) => (
+                        <td key={a.title} className="num">
+                          {d.per.get(a.title) || ""}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           <div className="panel">
             <div className="panel-head">
               <h2>{shown.length} sources</h2>
@@ -220,4 +259,22 @@ export default function SourceFinderTool() {
       )}
     </section>
   );
+}
+
+// Websites (by host name) that more than one article cites, with citation counts per article.
+function topDomains(sources: Source[], articleCount: number) {
+  if (articleCount < 2) return [];
+  const by = new Map<string, Map<string, number>>();
+  for (const s of sources) {
+    if (s.kind !== "URL") continue;
+    const domain = s.key.slice(4).split("/")[0];
+    const per = by.get(domain) ?? new Map<string, number>();
+    for (const t of s.in) per.set(t, (per.get(t) ?? 0) + 1);
+    by.set(domain, per);
+  }
+  return [...by.entries()]
+    .filter(([, per]) => per.size > 1)
+    .map(([domain, per]) => ({ domain, per, total: [...per.values()].reduce((a, b) => a + b, 0) }))
+    .sort((a, b) => b.per.size - a.per.size || b.total - a.total)
+    .slice(0, 10);
 }

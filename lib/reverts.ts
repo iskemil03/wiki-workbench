@@ -61,3 +61,21 @@ export function plainComment(c = "") {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+// Possible edit war: three or more exact restores on one page within 24 hours
+// (Wikipedia's three-revert rule draws the line at more than three per editor).
+export function editWarPages(restores: Restore[]): Map<string, number> {
+  const byPage = new Map<string, number[]>();
+  for (const r of restores) byPage.set(r.title, [...(byPage.get(r.title) ?? []), Date.parse(r.restore.timestamp)]);
+  const out = new Map<string, number>();
+  for (const [title, times] of byPage) {
+    times.sort((x, y) => x - y);
+    let best = 0;
+    for (let i = 0, j = 0; i < times.length; i++) {
+      while (times[i] - times[j] > 24 * 3600 * 1000) j++;
+      best = Math.max(best, i - j + 1);
+    }
+    if (best >= 3) out.set(title, best);
+  }
+  return out;
+}

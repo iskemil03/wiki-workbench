@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { apiGet, wikiLink } from "@/lib/wiki";
-import { diffUrl, findRestores, formatDuration, plainComment, type Restore, type Rev } from "@/lib/reverts";
+import { diffUrl, editWarPages, findRestores, formatDuration, plainComment, type Restore, type Rev } from "@/lib/reverts";
 import ExampleButton from "@/components/ExampleButton";
 import Hint from "@/components/Hint";
 
@@ -116,13 +116,16 @@ export default function ListenerTool() {
     }
   }
 
-  // Re-scan the history of pages already on the list when the tool opens.
+  // When the tool opens: re-scan pages already on the list, then add any pages
+  // passed in the address by another tool (?add=Page1|Page2).
   const scanned = useRef(false);
   useEffect(() => {
     if (scanned.current) return;
     scanned.current = true;
     const start = watchRef.current;
-    if (start.length === 0) return;
+    const add = new URLSearchParams(window.location.search).get("add");
+    if (add) window.history.replaceState(null, "", window.location.pathname);
+    if (start.length === 0 && !add) return;
     (async () => {
       for (const w of start) {
         try {
@@ -133,7 +136,10 @@ export default function ListenerTool() {
           /* page may have been deleted; keep it on the list */
         }
       }
+      if (add) await addPages(add.split("|").filter((t) => !watchRef.current.some((w) => w.title === t)));
     })();
+    // Runs once on open; addPages and mergeRestores only use refs and state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The live feed: Wikimedia's public recent-changes stream, filtered in the browser.
@@ -189,6 +195,17 @@ export default function ListenerTool() {
     };
   }, [running]);
 
+  const wars = editWarPages(restores);
+  const unreviewed = restores.filter((r) => !reviewed.includes(r.restore.revid)).length;
+
+  // Shows the number of unreviewed restores in the browser tab, so it is visible from other tabs.
+  useEffect(() => {
+    document.title = `${unreviewed ? `(${unreviewed}) ` : ""}Recent Changes Listener · Wiki Workbench`;
+    return () => {
+      document.title = "Wiki Workbench";
+    };
+  }, [unreviewed]);
+
   const isReviewed = (r: Restore) => reviewed.includes(r.restore.revid);
   const toggleReviewed = (id: number) =>
     setReviewed((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(-500)));
@@ -233,7 +250,18 @@ export default function ListenerTool() {
       </form>
 
       {error && <p className="error">{error}</p>}
-      {running && <p className="live">● {status || "Connecting…"}</p>}
+      {running && <p className={status.startsWith("Listening") ? "live" : "live waiting"}>● {status || "Connecting…"}</p>}
+
+      {wars.size > 0 && (
+        <p className="warn">
+          <strong>Possible edit war:</strong>{" "}
+          {[...wars].map(([t, n]) => `${t} (${n} restores within 24 hours)`).join("; ")}. Wikipedia&apos;s{" "}
+          <a href="https://en.wikipedia.org/wiki/Wikipedia:Edit_warring#The_three-revert_rule" target="_blank" rel="noreferrer">
+            three-revert rule
+          </a>{" "}
+          may apply; check the diffs and the talk page.
+        </p>
+      )}
 
       {watch.length > 0 && (
         <div className="panel">
@@ -246,6 +274,7 @@ export default function ListenerTool() {
                     <a href={wikiLink(w.title)} target="_blank" rel="noreferrer">
                       {w.title}
                     </a>
+                    {wars.has(w.title) && <span className="badge war">edit war?</span>}
                   </td>
                   <td className="muted">{w.protection}</td>
                   <td className="num">

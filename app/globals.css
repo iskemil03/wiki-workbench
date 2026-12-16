@@ -238,3 +238,26 @@ button.theme-toggle:hover { background: rgba(255,255,255,.24); }
 .help dt { font-weight: 600; margin-top: 10px; }
 .help dd { margin: 2px 0 0 0; color: var(--muted); }
 .help .toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.92rem; }
+
+/* Timecard heatmap: one hue (teal), light to dark */
+:root { --tc0: #eef3f2; --tc1: #c7ebe6; --tc2: #8fd5cb; --tc3: #4fb8ab; --tc4: #1f9486; --tc5: #0b6b61; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tc0: #232628; --tc1: #17403b; --tc2: #1d625a; --tc3: #24877b; --tc4: #34ae9f; --tc5: #6fdccd; } }
+:root[data-theme="dark"] { --tc0: #232628; --tc1: #17403b; --tc2: #1d625a; --tc3: #24877b; --tc4: #34ae9f; --tc5: #6fdccd; }
+.timecard { display: grid; grid-template-columns: 36px repeat(24, 1fr); gap: 3px; margin: 6px 0 10px; }
+.tc-hour { font-size: 0.7rem; color: var(--muted); }
+.tc-day { font-size: 0.78rem; color: var(--muted); align-self: center; }
+.tc-cell { display: inline-block; height: 18px; border-radius: 3px; background: var(--tc0); }
+.tc-cell.l1 { background: var(--tc1); } .tc-cell.l2 { background: var(--tc2); } .tc-cell.l3 { background: var(--tc3); }
+.tc-cell.l4 { background: var(--tc4); } .tc-cell.l5 { background: var(--tc5); }
+.tc-cell:hover { outline: 2px solid var(--fg); outline-offset: -1px; }
+.tc-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; }
+.tc-legend { display: inline-flex; align-items: center; gap: 3px; }
+.tc-legend .tc-cell { width: 12px; height: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { background: var(--card); color: var(--fg); border: none; border-radius: 0; padding: 4px 10px; font-size: 0.82rem; }
+.seg button.on { background: #0f766e; color: #fff; }
+a.handoff { font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 600px) { .timecard { grid-template-columns: 28px repeat(24, 1fr); gap: 1px; } .tc-hour { font-size: 0.55rem; } }
+.badge.war { background: #fde8e8; color: #b42318; }
+.handoffs { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; margin-right: 10px; }
+.live.waiting { color: #b7791f; }
