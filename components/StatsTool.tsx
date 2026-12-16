@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiGet, apiList, nsName, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import ExampleButton from "@/components/ExampleButton";
+import CopyLinkButton from "@/components/CopyLinkButton";
+import { readUrl, writeUrl } from "@/lib/urlstate";
 
 type Contrib = { ns: number; title: string; timestamp: string };
 
@@ -291,10 +293,14 @@ function CompareTable({
 
 export default function StatsTool() {
   const [today] = useState(() => fmtDate(new Date()));
+  const [fromUrl] = useState(() =>
+    readUrl<Query>({ user: "", from: fmtDate(new Date(Date.now() - 29 * DAY)), to: fmtDate(new Date()) }),
+  );
   const [q, setQ] = useState<Query>(() => ({
     user: "",
     from: fmtDate(new Date(Date.now() - 29 * DAY)),
     to: fmtDate(new Date()),
+    ...fromUrl,
   }));
   const [recent, setRecent] = useState<Query[]>(() => loadRecent<Query>(RECENT_KEY));
   const [loading, setLoading] = useState(false);
@@ -321,12 +327,21 @@ export default function StatsTool() {
       const a = await fetchPeriod(user, prevStart, prevEnd, "Previous period");
       setResult({ user, summary, a, b });
       setRecent(saveRecent(RECENT_KEY, { ...query, user }));
+      writeUrl({ user, from: query.from, to: query.to });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    // Runs once, when the page was opened from a shared link.
+    if (!(fromUrl?.user)) return;
+    const t = setTimeout(() => run(fromUrl!), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <section>
@@ -399,6 +414,7 @@ export default function StatsTool() {
           {(result.a.partial || result.b.partial) && (
             <p className="warn">Partial results: this user has more activity than the app loads at once, so some counts are low.</p>
           )}
+          <CopyLinkButton />
           <SummaryCard s={result.summary} />
           <div className="grid2">
             <NamespaceChart a={result.a} b={result.b} />

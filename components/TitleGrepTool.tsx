@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiGet, apiList, NAMESPACES, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
 import ExampleButton from "@/components/ExampleButton";
+import CopyLinkButton from "@/components/CopyLinkButton";
+import { readUrl, writeUrl } from "@/lib/urlstate";
 
 type Query = {
   ns: number;
@@ -68,7 +70,7 @@ async function existingTitles(titles: string[]) {
 }
 
 export default function TitleGrepTool() {
-  const [q, setQ] = useState<Query>({
+  const blank: Query = {
     ns: 0,
     advanced: false,
     oldPrefix: "",
@@ -77,7 +79,9 @@ export default function TitleGrepTool() {
     pattern: "",
     replacement: "",
     skipRedirects: true,
-  });
+  };
+  const [fromUrl] = useState(() => readUrl<Query>(blank));
+  const [q, setQ] = useState<Query>(() => fromUrl ?? blank);
   const [recent, setRecent] = useState<Query[]>(() => loadRecent<Query>(RECENT_KEY));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -150,12 +154,25 @@ export default function TitleGrepTool() {
       setNotes(n);
       setRows(proposed);
       setRecent(saveRecent(RECENT_KEY, query));
+      writeUrl(
+        query.advanced
+          ? { ns: query.ns, advanced: true, searchPrefix: query.searchPrefix, pattern: query.pattern, replacement: query.replacement, skipRedirects: query.skipRedirects ? "1" : "0" }
+          : { ns: query.ns, oldPrefix: query.oldPrefix, newPrefix: query.newPrefix, skipRedirects: query.skipRedirects ? "1" : "0" },
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    // Runs once, when the page was opened from a shared link.
+    if (!(fromUrl && (fromUrl.oldPrefix || fromUrl.searchPrefix))) return;
+    const t = setTimeout(() => run(fromUrl!), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const problems = rows?.filter((r) => r.status !== "ok").length ?? 0;
   const shown = rows ? (onlyProblems ? rows.filter((r) => r.status !== "ok") : rows) : [];
@@ -267,6 +284,7 @@ export default function TitleGrepTool() {
         </p>
       ))}
 
+      {rows && <CopyLinkButton />}
       {rows && (
         <div className="panel">
           <div className="panel-head">

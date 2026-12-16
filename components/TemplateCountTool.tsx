@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiGet, apiList, NAMESPACES, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
 import ExampleButton from "@/components/ExampleButton";
+import CopyLinkButton from "@/components/CopyLinkButton";
+import { readUrl, writeUrl } from "@/lib/urlstate";
 
 type Query = { a: string; b: string; mode: "namespace" | "list"; ns: number; list: string };
 type Group = "both" | "onlyA" | "onlyB" | "allA" | "allB";
@@ -66,7 +68,8 @@ async function pagesFromList(titles: string[], templates: string[]) {
 }
 
 export default function TemplateCountTool() {
-  const [q, setQ] = useState<Query>({ a: "", b: "", mode: "namespace", ns: 0, list: "" });
+  const [fromUrl] = useState(() => readUrl<Query>({ a: "", b: "", mode: "namespace", ns: 0, list: "" }));
+  const [q, setQ] = useState<Query>(() => fromUrl ?? { a: "", b: "", mode: "namespace", ns: 0, list: "" });
   const [recent, setRecent] = useState<Query[]>(() => loadRecent<Query>(RECENT_KEY));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -101,12 +104,21 @@ export default function TemplateCountTool() {
       setResult(res);
       setGroup(b ? "both" : "allA");
       setRecent(saveRecent(RECENT_KEY, query));
+      writeUrl(query.mode === "namespace" ? { a: query.a, b: query.b, ns: query.ns } : { a: query.a, b: query.b, mode: "list", list: query.list });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    // Runs once, when the page was opened from a shared link.
+    if (!(fromUrl?.a)) return;
+    const t = setTimeout(() => run(fromUrl!), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const groups = result ? makeGroups(result) : null;
   const shown = groups ? [...groups[group]].sort() : [];
@@ -207,6 +219,7 @@ export default function TemplateCountTool() {
               minimums and the overlap may be incomplete. Try a pasted list for an exact answer.
             </p>
           )}
+          <CopyLinkButton />
           {result.checked !== undefined && <p className="muted">Checked {result.checked} pasted titles.</p>}
           <div className="stats">
             {result.b && <Stat label="Use both" value={groups.both.size} active={group === "both"} onClick={() => setGroup("both")} />}

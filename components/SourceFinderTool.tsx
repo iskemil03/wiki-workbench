@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiGet, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
 import { extractCitations, type Citation } from "@/lib/citations";
 import ExampleButton from "@/components/ExampleButton";
+import CopyLinkButton from "@/components/CopyLinkButton";
+import { readUrl, writeUrl } from "@/lib/urlstate";
 
 type Query = { titles: string };
 type Filter = "shared" | "unique" | "all";
@@ -16,7 +18,11 @@ const RECENT_KEY = "ww-sources-recent";
 const EXAMPLE: Query = { titles: "Apollo 11\nApollo 12\nNeil Armstrong" };
 
 export default function SourceFinderTool() {
-  const [q, setQ] = useState<Query>({ titles: "" });
+  const [fromUrl] = useState(() => {
+    const u = readUrl({ articles: "" });
+    return u ? { titles: u.articles.split("|").join("\n") } : null;
+  });
+  const [q, setQ] = useState<Query>(() => fromUrl ?? { titles: "" });
   const [recent, setRecent] = useState<Query[]>(() => loadRecent<Query>(RECENT_KEY));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -57,12 +63,21 @@ export default function SourceFinderTool() {
       setSources([...all.values()].sort((a, b) => b.in.size - a.in.size || a.label.localeCompare(b.label)));
       setFilter("shared");
       setRecent(saveRecent(RECENT_KEY, query));
+      writeUrl({ articles: titles.join("|") });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    // Runs once, when the page was opened from a shared link.
+    if (!(fromUrl?.titles)) return;
+    const t = setTimeout(() => run(fromUrl!), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const shared = sources.filter((s) => s.in.size > 1);
   const shown = filter === "shared" ? shared : filter === "unique" ? sources.filter((s) => s.in.size === 1) : sources;
@@ -127,6 +142,7 @@ export default function SourceFinderTool() {
 
       {articles && (
         <>
+          <CopyLinkButton />
           <div className="stats">
             <button className={`stat ${filter === "shared" ? "active" : ""}`} onClick={() => setFilter("shared")}>
               <span className="stat-value">{shared.length}</span>
