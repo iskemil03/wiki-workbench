@@ -1,11 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { apiList, nsName, wikiLink } from "@/lib/wiki";
+import { apiGet, apiList, nsName, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import ExampleButton from "@/components/ExampleButton";
 
-type Contrib = { ns: number; timestamp: string };
+type Contrib = { ns: number; title: string; timestamp: string };
+
+type Summary = {
+  registration?: string;
+  editcount: number;
+  groups: string[];
+  ageYears: number | null;
+  firstEdit?: Contrib;
+  lastEdit?: Contrib;
+};
 type LogEvent = { type: string; action: string; timestamp: string };
 
 type PeriodStats = {
@@ -13,6 +22,7 @@ type PeriodStats = {
   start: Date;
   end: Date;
   edits: Map<string, number>;
+  pages: Map<string, number>;
   actions: Map<string, number>;
   totalEdits: number;
   totalActions: number;
@@ -56,11 +66,151 @@ async function fetchPeriod(user: string, start: Date, end: Date, label: string):
     start,
     end,
     edits: countBy(contribs.items, (c) => nsName(c.ns)),
+    pages: countBy(contribs.items, (c) => c.title),
     actions: countBy(logs.items, (l) => (l.type === l.action ? l.type : `${l.type}/${l.action}`)),
     totalEdits: contribs.items.length,
     totalActions: logs.items.length,
     partial: contribs.partial || logs.partial,
   };
+}
+
+// The XTools-style account summary: three small requests.
+async function fetchSummary(user: string): Promise<Summary> {
+  const info = await apiGet<{
+    query?: { users?: { missing?: boolean; invalid?: boolean; registration?: string; editcount?: number; groups?: string[] }[] };
+  }>({ action: "query", list: "users", ususers: user, usprop: "registration|editcount|groups" });
+  const u = info.query?.users?.[0];
+  if (!u || u.missing || u.invalid) throw new Error(`There is no user named "${user}" on English Wikipedia.`);
+  const one = (dir: "newer" | "older") =>
+    apiGet<{ query?: { usercontribs?: Contrib[] } }>({
+      action: "query",
+      list: "usercontribs",
+      ucuser: user,
+      uclimit: 1,
+      ucdir: dir,
+      ucprop: "title|timestamp",
+    }).then((d) => d.query?.usercontribs?.[0]);
+  const firstEdit = await one("newer");
+  const lastEdit = await one("older");
+  return {
+    registration: u.registration,
+    editcount: u.editcount ?? 0,
+    ageYears: u.registration ? (Date.now() - Date.parse(u.registration)) / (365.25 * DAY) : null,
+    groups: (u.groups ?? []).filter((g) => g !== "*" && g !== "user"),
+    firstEdit,
+    lastEdit,
+  };
+}
+
+function fmtDay(ts?: string) {
+  return ts ? new Date(ts).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "Unknown";
+}
+
+function SummaryCard({ s }: { s: Summary }) {
+  return (
+    <div className="summary">
+      <div>
+        <span className="stat-value">{s.editcount.toLocaleString()}</span>
+        <span className="stat-label">Total edits (all time)</span>
+      </div>
+      <div>
+        <span className="stat-value small">{fmtDay(s.registration)}</span>
+        <span className="stat-label">
+          Registered{s.ageYears !== null && ` · ${s.ageYears.toFixed(1)} years ago`}
+        </span>
+      </div>
+      <div>
+        <span className="stat-value small">{fmtDay(s.firstEdit?.timestamp)}</span>
+        <span className="stat-label">First edit{s.firstEdit && `: ${s.firstEdit.title}`}</span>
+      </div>
+      <div>
+        <span className="stat-value small">{fmtDay(s.lastEdit?.timestamp)}</span>
+        <span className="stat-label">Latest edit{s.lastEdit && `: ${s.lastEdit.title}`}</span>
+      </div>
+      <div>
+        <span className="stat-value small">{s.groups.length ? s.groups.join(", ") : "None"}</span>
+        <span className="stat-label">User groups</span>
+      </div>
+    </div>
+  );
+}
+
+// Paired horizontal bars per namespace: previous period vs selected period.
+function NamespaceChart({ a, b }: { a: PeriodStats; b: PeriodStats }) {
+  const keys = [...new Set([...a.edits.keys(), ...b.edits.keys()])]
+    .sort((x, y) => (b.edits.get(y) ?? 0) + (a.edits.get(y) ?? 0) - ((b.edits.get(x) ?? 0) + (a.edits.get(x) ?? 0)))
+    .slice(0, 8);
+  const max = Math.max(1, ...keys.flatMap((k) => [a.edits.get(k) ?? 0, b.edits.get(k) ?? 0]));
+  if (keys.length === 0) return null;
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2>Edits by namespace, compared</h2>
+        <div className="legend">
+          <span><i className="sw prev" /> Previous period</span>
+          <span><i className="sw sel" /> Selected period</span>
+        </div>
+      </div>
+      <div className="chart">
+        {keys.map((k) => {
+          const va = a.edits.get(k) ?? 0;
+          const vb = b.edits.get(k) ?? 0;
+          return (
+            <div className="chart-row" key={k}>
+              <span className="chart-label">{k}</span>
+              <div className="chart-bars">
+                <div className="bar-line" title={`${k}, previous period: ${va} edits`}>
+                  <div className="bar prev" style={{ width: `${(va / max) * 100}%` }} />
+                  <span className="bar-val">{va}</span>
+                </div>
+                <div className="bar-line" title={`${k}, selected period: ${vb} edits`}>
+                  <div className="bar sel" style={{ width: `${(vb / max) * 100}%` }} />
+                  <span className="bar-val">{vb}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TopPages({ a, b }: { a: PeriodStats; b: PeriodStats }) {
+  const top = [...b.pages.entries()].sort((x, y) => y[1] - x[1]).slice(0, 10);
+  return (
+    <div className="panel">
+      <h2>Most-edited pages in the selected period</h2>
+      {top.length === 0 ? (
+        <p className="muted">No edits in the selected period.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Page</th>
+              <th className="num">Previous period</th>
+              <th className="num">Selected period</th>
+              <th className="num">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map(([title, n]) => (
+              <tr key={title}>
+                <td>
+                  <a href={wikiLink(title)} target="_blank" rel="noreferrer">
+                    {title}
+                  </a>
+                </td>
+                <td className="num">{a.pages.get(title) ?? 0}</td>
+                <td className="num">{n}</td>
+                <Change before={a.pages.get(title) ?? 0} after={n} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
 }
 
 function Change({ before, after }: { before: number; after: number }) {
@@ -149,7 +299,7 @@ export default function StatsTool() {
   const [recent, setRecent] = useState<Query[]>(() => loadRecent<Query>(RECENT_KEY));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ user: string; a: PeriodStats; b: PeriodStats } | null>(null);
+  const [result, setResult] = useState<{ user: string; summary: Summary; a: PeriodStats; b: PeriodStats } | null>(null);
 
 
   async function run(query: Query) {
@@ -166,9 +316,10 @@ export default function StatsTool() {
     const prevStart = new Date(start.getTime() - len);
     setLoading(true);
     try {
+      const summary = await fetchSummary(user);
       const b = await fetchPeriod(user, start, end, "Selected period");
       const a = await fetchPeriod(user, prevStart, prevEnd, "Previous period");
-      setResult({ user, a, b });
+      setResult({ user, summary, a, b });
       setRecent(saveRecent(RECENT_KEY, { ...query, user }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -248,7 +399,9 @@ export default function StatsTool() {
           {(result.a.partial || result.b.partial) && (
             <p className="warn">Partial results: this user has more activity than the app loads at once, so some counts are low.</p>
           )}
+          <SummaryCard s={result.summary} />
           <div className="grid2">
+            <NamespaceChart a={result.a} b={result.b} />
             <CompareTable
               title="Edits by namespace"
               a={result.a}
@@ -268,6 +421,7 @@ export default function StatsTool() {
               totalB={result.b.totalActions}
               highlight={(k) => ADMIN_LOG_TYPES.has(k.split("/")[0])}
             />
+            <TopPages a={result.a} b={result.b} />
           </div>
         </>
       )}

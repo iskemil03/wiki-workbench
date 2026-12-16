@@ -117,3 +117,34 @@ button.danger { background: var(--down); border-color: var(--down); }
 tr.dim td { opacity: 0.5; }
 .comment { display: inline-block; max-width: 340px; overflow-wrap: anywhere; }
 .panel + .panel { margin-top: 16px; }
+
+/* User summary (XTools-style) */
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 4px 0 16px; }
+.summary > div { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.stat-value.small { font-size: 1.05rem; padding-top: 4px; }
+
+/* Period comparison chart. Colors: validated categorical slots 1 (blue) and 2 (orange). */
+:root { --series-sel: #257de0; --series-prev: #f47230; }
+.legend { display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.sw.prev, .bar.prev { background: var(--series-prev); }
+.sw.sel, .bar.sel { background: var(--series-sel); }
+.chart { display: flex; flex-direction: column; gap: 10px; padding: 6px 0 10px; }
+.chart-row { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: center; }
+.chart-label { font-size: 0.9rem; text-align: right; }
+.chart-bars { display: flex; flex-direction: column; gap: 2px; }
+.bar-line { display: flex; align-items: center; gap: 8px; min-height: 14px; }
+.bar { height: 12px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar-val { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar-line:hover .bar { filter: brightness(1.1); }
+@media (max-width: 600px) { .chart-row { grid-template-columns: 90px 1fr; } }
+.grid2 .panel + .panel { margin-top: 0; }
+@media (max-width: 600px) {
+  .summary { grid-template-columns: 1fr 1fr; }
+  .summary > div:first-child { grid-column: 1 / -1; }
+  th, td { padding: 6px 5px; font-size: 0.85rem; }
+  thead .muted, td.num .muted { display: none; }
+  .panel { padding: 4px 10px 10px; }
+  .panel-head { flex-wrap: wrap; }
+}
