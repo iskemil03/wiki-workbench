@@ -18,7 +18,7 @@ const tools = [
     href: "/template-count",
     name: "TemplateCount",
     blurb: "See which pages use one template, the other, or both, and export the list.",
-    ready: false,
+    ready: true,
   },
   {
     href: "/listener",

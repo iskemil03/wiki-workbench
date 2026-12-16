@@ -1,8 +1,13 @@
-export default function Page() {
-  return (
-    <section>
-      <h1>Coming soon</h1>
-      <p className="muted">This tool is not built yet.</p>
-    </section>
-  );
+"use client";
+
+import dynamic from "next/dynamic";
+
+// Rendered only in the browser: it reads saved recent searches.
+const TemplateCountTool = dynamic(() => import("@/components/TemplateCountTool"), {
+  ssr: false,
+  loading: () => <p className="muted">Loading…</p>,
+});
+
+export default function TemplateCountPage() {
+  return <TemplateCountTool />;
 }
