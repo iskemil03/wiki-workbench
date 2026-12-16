@@ -1,0 +1,272 @@
+"use client";
+
+import { useState } from "react";
+import { apiList, nsName, wikiLink } from "@/lib/wiki";
+import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
+
+type Contrib = { ns: number; timestamp: string };
+type LogEvent = { type: string; action: string; timestamp: string };
+
+type PeriodStats = {
+  label: string;
+  start: Date;
+  end: Date;
+  edits: Map<string, number>;
+  actions: Map<string, number>;
+  totalEdits: number;
+  totalActions: number;
+  partial: boolean;
+};
+
+type Query = { user: string; from: string; to: string };
+
+const RECENT_KEY = "ww-stats-recent";
+const DAY = 24 * 60 * 60 * 1000;
+
+// Log types that only administrators (or similar roles) can perform.
+const ADMIN_LOG_TYPES = new Set(["block", "delete", "protect", "rights", "merge", "import", "suppress"]);
+
+function iso(d: Date) {
+  return d.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+function fmtDate(d: Date) {
+  return d.toISOString().slice(0, 10);
+}
+
+function countBy<T>(items: T[], key: (x: T) => string) {
+  const m = new Map<string, number>();
+  for (const x of items) m.set(key(x), (m.get(key(x)) ?? 0) + 1);
+  return m;
+}
+
+async function fetchPeriod(user: string, start: Date, end: Date, label: string): Promise<PeriodStats> {
+  // The API lists newest first, so "start" is the later timestamp.
+  const [contribs, logs] = await Promise.all([
+    apiList<Contrib>(
+      { list: "usercontribs", ucuser: user, ucstart: iso(end), ucend: iso(start), uclimit: "max", ucprop: "timestamp" },
+      "usercontribs",
+    ),
+    apiList<LogEvent>(
+      { list: "logevents", leuser: user, lestart: iso(end), leend: iso(start), lelimit: "max", leprop: "type|timestamp" },
+      "logevents",
+    ),
+  ]);
+  return {
+    label,
+    start,
+    end,
+    edits: countBy(contribs.items, (c) => nsName(c.ns)),
+    actions: countBy(logs.items, (l) => (l.type === l.action ? l.type : `${l.type}/${l.action}`)),
+    totalEdits: contribs.items.length,
+    totalActions: logs.items.length,
+    partial: contribs.partial || logs.partial,
+  };
+}
+
+function Change({ before, after }: { before: number; after: number }) {
+  const diff = after - before;
+  const pct = before === 0 ? null : Math.round((diff / before) * 100);
+  const cls = diff > 0 ? "up" : diff < 0 ? "down" : "";
+  return (
+    <td className={`num ${cls}`}>
+      {diff > 0 ? "+" : ""}
+      {diff}
+      {pct !== null && diff !== 0 && <span className="muted"> ({pct > 0 ? "+" : ""}{pct}%)</span>}
+    </td>
+  );
+}
+
+function CompareTable({
+  title,
+  a,
+  b,
+  rowsA,
+  rowsB,
+  totalA,
+  totalB,
+  highlight,
+}: {
+  title: string;
+  a: PeriodStats;
+  b: PeriodStats;
+  rowsA: Map<string, number>;
+  rowsB: Map<string, number>;
+  totalA: number;
+  totalB: number;
+  highlight?: (key: string) => boolean;
+}) {
+  const keys = [...new Set([...rowsA.keys(), ...rowsB.keys()])].sort(
+    (x, y) => (rowsB.get(y) ?? 0) + (rowsA.get(y) ?? 0) - ((rowsB.get(x) ?? 0) + (rowsA.get(x) ?? 0)),
+  );
+  return (
+    <div className="panel">
+      <h2>{title}</h2>
+      {keys.length === 0 ? (
+        <p className="muted">None in either period.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th className="num">{a.label}<br /><span className="muted">{fmtDate(a.start)} to {fmtDate(a.end)}</span></th>
+              <th className="num">{b.label}<br /><span className="muted">{fmtDate(b.start)} to {fmtDate(b.end)}</span></th>
+              <th className="num">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {keys.map((k) => (
+              <tr key={k}>
+                <td>
+                  {k} {highlight?.(k) && <span className="badge">admin</span>}
+                </td>
+                <td className="num">{rowsA.get(k) ?? 0}</td>
+                <td className="num">{rowsB.get(k) ?? 0}</td>
+                <Change before={rowsA.get(k) ?? 0} after={rowsB.get(k) ?? 0} />
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th>Total</th>
+              <th className="num">{totalA}</th>
+              <th className="num">{totalB}</th>
+              <Change before={totalA} after={totalB} />
+            </tr>
+          </tfoot>
+        </table>
+      )}
+    </div>
+  );
+}
+
+export default function StatsTool() {
+  const [today] = useState(() => fmtDate(new Date()));
+  const [q, setQ] = useState<Query>(() => ({
+    user: "",
+    from: fmtDate(new Date(Date.now() - 29 * DAY)),
+    to: fmtDate(new Date()),
+  }));
+  const [recent, setRecent] = useState<Query[]>(() => loadRecent<Query>(RECENT_KEY));
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<{ user: string; a: PeriodStats; b: PeriodStats } | null>(null);
+
+
+  async function run(query: Query) {
+    setError("");
+    setResult(null);
+    const user = query.user.trim().replace(/^User:/i, "");
+    const start = new Date(`${query.from}T00:00:00Z`);
+    const end = new Date(`${query.to}T23:59:59Z`);
+    if (!user) return setError("Enter a username.");
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end)
+      return setError("Pick a start date that is on or before the end date.");
+    const len = end.getTime() - start.getTime() + 1000;
+    const prevEnd = new Date(start.getTime() - 1000);
+    const prevStart = new Date(start.getTime() - len);
+    setLoading(true);
+    try {
+      const [a, b] = await Promise.all([
+        fetchPeriod(user, prevStart, prevEnd, "Previous period"),
+        fetchPeriod(user, start, end, "Selected period"),
+      ]);
+      setResult({ user, a, b });
+      setRecent(saveRecent(RECENT_KEY, { ...query, user }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section>
+      <h1>User &amp; Admin Stats</h1>
+      <p className="muted">
+        Counts a user&apos;s public edits by namespace and logged actions by type, for the dates you
+        pick and for the period of the same length just before it.
+      </p>
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(q);
+        }}
+      >
+        <label>
+          Username
+          <input value={q.user} onChange={(e) => setQ({ ...q, user: e.target.value })} placeholder="e.g. Jimbo Wales" />
+        </label>
+        <label>
+          From
+          <input type="date" value={q.from} max={q.to} onChange={(e) => setQ({ ...q, from: e.target.value })} />
+        </label>
+        <label>
+          To
+          <input type="date" value={q.to} min={q.from} max={today} onChange={(e) => setQ({ ...q, to: e.target.value })} />
+        </label>
+        <button type="submit" disabled={loading}>
+          {loading ? "Loading…" : "Compare"}
+        </button>
+      </form>
+
+      {recent.length > 0 && (
+        <div className="recent">
+          <span className="muted">Recent:</span>
+          {recent.map((r) => (
+            <button
+              key={JSON.stringify(r)}
+              className="chip"
+              onClick={() => {
+                setQ(r);
+                run(r);
+              }}
+            >
+              {r.user} · {r.from} to {r.to}
+            </button>
+          ))}
+          <button className="link" onClick={() => { clearRecent(RECENT_KEY); setRecent([]); }}>
+            Clear
+          </button>
+        </div>
+      )}
+
+      {error && <p className="error">{error}</p>}
+
+      {result && (
+        <>
+          <h2>
+            <a href={wikiLink(`User:${result.user}`)} target="_blank" rel="noreferrer">
+              {result.user}
+            </a>
+          </h2>
+          {(result.a.partial || result.b.partial) && (
+            <p className="warn">Partial results: this user has more activity than the app loads at once, so some counts are low.</p>
+          )}
+          <div className="grid2">
+            <CompareTable
+              title="Edits by namespace"
+              a={result.a}
+              b={result.b}
+              rowsA={result.a.edits}
+              rowsB={result.b.edits}
+              totalA={result.a.totalEdits}
+              totalB={result.b.totalEdits}
+            />
+            <CompareTable
+              title="Logged actions by type"
+              a={result.a}
+              b={result.b}
+              rowsA={result.a.actions}
+              rowsB={result.b.actions}
+              totalA={result.a.totalActions}
+              totalB={result.b.totalActions}
+              highlight={(k) => ADMIN_LOG_TYPES.has(k.split("/")[0])}
+            />
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
