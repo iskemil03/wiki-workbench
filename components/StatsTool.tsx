@@ -42,16 +42,14 @@ function countBy<T>(items: T[], key: (x: T) => string) {
 
 async function fetchPeriod(user: string, start: Date, end: Date, label: string): Promise<PeriodStats> {
   // The API lists newest first, so "start" is the later timestamp.
-  const [contribs, logs] = await Promise.all([
-    apiList<Contrib>(
-      { list: "usercontribs", ucuser: user, ucstart: iso(end), ucend: iso(start), uclimit: "max", ucprop: "timestamp" },
-      "usercontribs",
-    ),
-    apiList<LogEvent>(
-      { list: "logevents", leuser: user, lestart: iso(end), leend: iso(start), lelimit: "max", leprop: "type|timestamp" },
-      "logevents",
-    ),
-  ]);
+  const contribs = await apiList<Contrib>(
+    { list: "usercontribs", ucuser: user, ucstart: iso(end), ucend: iso(start), uclimit: "max", ucprop: "title|timestamp" },
+    "usercontribs",
+  );
+  const logs = await apiList<LogEvent>(
+    { list: "logevents", leuser: user, lestart: iso(end), leend: iso(start), lelimit: "max", leprop: "type|timestamp" },
+    "logevents",
+  );
   return {
     label,
     start,
@@ -167,10 +165,8 @@ export default function StatsTool() {
     const prevStart = new Date(start.getTime() - len);
     setLoading(true);
     try {
-      const [a, b] = await Promise.all([
-        fetchPeriod(user, prevStart, prevEnd, "Previous period"),
-        fetchPeriod(user, start, end, "Selected period"),
-      ]);
+      const b = await fetchPeriod(user, start, end, "Selected period");
+      const a = await fetchPeriod(user, prevStart, prevEnd, "Previous period");
       setResult({ user, a, b });
       setRecent(saveRecent(RECENT_KEY, { ...query, user }));
     } catch (e) {
