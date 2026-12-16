@@ -216,7 +216,11 @@ export default function TemplateCountTool() {
         </div>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
 
       {result && groups && (
         <>

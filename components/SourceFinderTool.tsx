@@ -155,7 +155,11 @@ export default function SourceFinderTool() {
         </div>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
 
       {articles && (
         <>

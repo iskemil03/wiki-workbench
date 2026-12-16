@@ -292,7 +292,11 @@ export default function TitleGrepTool() {
         </div>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       {notes.map((n) => (
         <p key={n} className="warn">
           {n}

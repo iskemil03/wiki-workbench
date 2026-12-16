@@ -31,6 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         <header className="site-header">
           <Link href="/" className="brand">
             <span className="brand-mark" aria-hidden="true">
@@ -38,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </span>
             Wiki Workbench
           </Link>
-          <nav>
+          <nav aria-label="Tools">
             {nav.map((n) => (
               <Link key={n.href} href={n.href}>
                 {n.label}
@@ -50,7 +53,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ThemeToggle />
           </div>
         </header>
-        <main>{children}</main>
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
         <footer className="site-footer">
           <p>Made for MIS325</p>
           <p className="muted">

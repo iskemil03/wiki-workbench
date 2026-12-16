@@ -302,8 +302,12 @@ export default function ListenerTool() {
         </button>
       </form>
 
-      {error && <p className="error">{error}</p>}
-      {running && <p className={status.startsWith("Listening") ? "live" : "live waiting"}>● {status || "Connecting…"}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {running && <p className={status.startsWith("Listening") ? "live" : "live waiting"} role="status">● {status || "Connecting…"}</p>}
 
       {wars.size > 0 && (
         <p className="warn">

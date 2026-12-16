@@ -126,6 +126,8 @@ function Timecard({ a, b }: { a: PeriodStats; b: PeriodStats }) {
               <span
                 key={h}
                 className={`tc-cell l${level(n)}`}
+                role="cell"
+                aria-label={`${DAYS[d]} ${h}:00 UTC, ${n} edits`}
                 title={`${DAYS[d]} ${String(h).padStart(2, "0")}:00 to ${String(h).padStart(2, "0")}:59 UTC: ${n} edit${n === 1 ? "" : "s"}`}
               />
             ))}
@@ -486,7 +488,11 @@ export default function StatsTool() {
         </div>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
 
       {result && (
         <>

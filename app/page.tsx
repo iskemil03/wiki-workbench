@@ -11,6 +11,14 @@ const tools = [
     ready: true,
   },
   {
+    href: "/page",
+    cls: "t-page",
+    icon: "Pi",
+    name: "Page Inspector",
+    blurb: "A health check for one page: top editors, how often edits get undone, protection history and daily readers.",
+    ready: true,
+  },
+  {
     href: "/title-grep",
     cls: "t-grep",
     icon: "Tg",
@@ -52,6 +60,12 @@ const why = [
     adds: "Two equal-length periods side by side, with the change in every count, instead of one period at a time.",
   },
   {
+    tool: "Page Inspector",
+    href: "/page",
+    existing: "XTools Page History",
+    adds: "Adds how often the page is vandalized and how fast it is fixed, next to its readers and protection history.",
+  },
+  {
     tool: "Title Grep",
     href: "/title-grep",
     existing: "Grep, CirrusSearch",
@@ -67,13 +81,13 @@ const why = [
     tool: "Recent Changes Listener",
     href: "/listener",
     existing: "Huggle",
-    adds: "Follows only the pages you choose and shows each exact restore with both diffs and the time it took.",
+    adds: "Follows only the pages you choose, shows each exact restore with both diffs and the time it took, and flags possible edit wars.",
   },
   {
     tool: "Shared Source Finder",
     href: "/sources",
     existing: "XTools Page History",
-    adds: "Compares citations across two to five articles instead of reporting on one article at a time.",
+    adds: "Compares citations and cited websites across two to five articles instead of one article at a time.",
   },
 ];
 
@@ -83,7 +97,7 @@ export default function Home() {
       <section className="hero">
         <h1>Wiki Workbench</h1>
         <p>
-          Tools for English Wikipedia editors, patrollers and administrators who work across many
+          Tools for Wikipedia editors, patrollers and administrators who work across many
           pages at once. Every tool reads public data live from Wikipedia, needs no account, and has a
           &ldquo;Try an example&rdquo; button.
         </p>
@@ -135,8 +149,9 @@ export default function Home() {
           </tbody>
         </table>
         <p className="muted">
-          No account and no database: everything is read live from Wikipedia&apos;s public API, and your recent searches
-          and watch list stay in your own browser.
+          Works on any Wikimedia wiki (pick one at the top right), and the tools hand results to each other: send a
+          page list to the Listener or the Source Finder in one click. No account and no database: everything is read
+          live from the public API, and your recent searches and watch list stay in your own browser.
         </p>
       </section>
     </>
