@@ -1,8 +1,13 @@
-export default function Page() {
-  return (
-    <section>
-      <h1>Coming soon</h1>
-      <p className="muted">This tool is not built yet.</p>
-    </section>
-  );
+"use client";
+
+import dynamic from "next/dynamic";
+
+// Rendered only in the browser: it reads saved recent searches.
+const TitleGrepTool = dynamic(() => import("@/components/TitleGrepTool"), {
+  ssr: false,
+  loading: () => <p className="muted">Loading…</p>,
+});
+
+export default function TitleGrepPage() {
+  return <TitleGrepTool />;
 }

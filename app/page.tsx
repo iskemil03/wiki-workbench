@@ -12,7 +12,7 @@ const tools = [
     href: "/title-grep",
     name: "Title Grep",
     blurb: "Match page titles with a pattern and preview a batch rename, with conflicts flagged.",
-    ready: false,
+    ready: true,
   },
   {
     href: "/template-count",
