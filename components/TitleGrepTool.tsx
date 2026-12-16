@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiGet, apiList, NAMESPACES, wikiLink } from "@/lib/wiki";
+import { apiGet, apiList, NAMESPACES, stripNs, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
 import ExampleButton from "@/components/ExampleButton";
@@ -119,10 +119,11 @@ export default function TitleGrepTool() {
         },
         "allpages",
       );
-      const pre = nsPrefix(query.ns);
       const proposed: Row[] = [];
       for (const { title } of items) {
-        const bare = title.slice(pre.length);
+        // The wiki returns its own (possibly translated) namespace name, e.g. "Vorlage:".
+        const bare = stripNs(title, query.ns);
+        const pre = title.slice(0, title.length - bare.length);
         let to: string;
         if (re) {
           if (!re.test(bare)) continue;

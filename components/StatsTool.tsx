@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { apiGet, apiList, nsName, wikiLink } from "@/lib/wiki";
+import { apiGet, apiList, currentWiki, nsName, wikiLink } from "@/lib/wiki";
 import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import ExampleButton from "@/components/ExampleButton";
 import Hint from "@/components/Hint";
@@ -156,7 +156,7 @@ async function fetchSummary(user: string): Promise<Summary> {
     query?: { users?: { missing?: boolean; invalid?: boolean; registration?: string; editcount?: number; groups?: string[] }[] };
   }>({ action: "query", list: "users", ususers: user, usprop: "registration|editcount|groups" });
   const u = info.query?.users?.[0];
-  if (!u || u.missing || u.invalid) throw new Error(`There is no user named "${user}" on English Wikipedia.`);
+  if (!u || u.missing || u.invalid) throw new Error(`There is no user named "${user}" on ${currentWiki()}.`);
   const one = (dir: "newer" | "older") =>
     apiGet<{ query?: { usercontribs?: Contrib[] } }>({
       action: "query",

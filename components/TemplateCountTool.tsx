@@ -59,8 +59,11 @@ async function pagesFromList(titles: string[], templates: string[]) {
         redirects: 1,
         ...cont,
       });
+      // The wiki may answer with a translated namespace ("Vorlage:Coord"), so match on the name after the colon.
+      const bare = (t: string) => t.slice(t.indexOf(":") + 1);
       for (const p of data.query?.pages ?? [])
-        for (const t of p.templates ?? []) found.get(t.title)?.add(p.title);
+        for (const t of p.templates ?? [])
+          for (const [want, set] of found) if (bare(want) === bare(t.title)) set.add(p.title);
       if (!data.continue) break;
       cont = data.continue;
     }

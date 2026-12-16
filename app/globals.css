@@ -261,3 +261,18 @@ a.handoff { font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
 .badge.war { background: #fde8e8; color: #b42318; }
 .handoffs { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; margin-right: 10px; }
 .live.waiting { color: #b7791f; }
+
+/* Header tools: wiki switcher + theme toggle */
+.header-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+button.theme-toggle { margin-left: 0; }
+.wiki-switch { display: flex; align-items: center; gap: 6px; position: relative; }
+.wiki-switch select, .wiki-switch input {
+  min-width: 0; padding: 4px 8px; font-size: 0.85rem; color: #fff; background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.35); border-radius: 7px; color-scheme: dark;
+}
+.wiki-switch select option { color: #111; background: #fff; }
+.wiki-switch input::placeholder { color: rgba(255,255,255,.7); }
+.wiki-switch button { padding: 4px 10px; font-size: 0.85rem; }
+.wiki-switch button.link { color: #fff; }
+.wiki-error { position: absolute; top: 110%; right: 0; background: var(--error-bg); color: var(--fg); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; white-space: nowrap; z-index: 5; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }

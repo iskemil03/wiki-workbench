@@ -38,9 +38,7 @@ export function findRestores(title: string, revs: Rev[]): Restore[] {
   return out;
 }
 
-export function diffUrl(from: number, to: number) {
-  return `https://en.wikipedia.org/w/index.php?diff=${to}&oldid=${from}`;
-}
+export { diffUrl } from "@/lib/wiki";
 
 export function formatDuration(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));

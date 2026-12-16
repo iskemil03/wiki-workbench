@@ -1,3 +1,5 @@
+import { wikiLink } from "@/lib/wiki";
+
 // Pulls citations out of an article's rendered HTML and gives each one a key
 // so the same source can be matched across articles.
 
@@ -55,7 +57,7 @@ export function extractCitations(html: string): Citation[] {
         const isbn = href.match(/Special:BookSources\/([\dXx-]+)/);
         if (isbn) {
           const id = isbn[1].replace(/-/g, "").toUpperCase();
-          cite = { key: `isbn:${id}`, kind: "ISBN", label, url: `https://en.wikipedia.org/wiki/Special:BookSources/${id}` };
+          cite = { key: `isbn:${id}`, kind: "ISBN", label, url: wikiLink(`Special:BookSources/${id}`) };
           break;
         }
       }

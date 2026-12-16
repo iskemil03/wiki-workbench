@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
+import WikiSwitcherSlot from "@/components/WikiSwitcherSlot";
 
 export const metadata: Metadata = {
   title: "Wiki Workbench",
@@ -9,11 +10,12 @@ export const metadata: Metadata = {
 };
 
 const nav = [
-  { href: "/stats", label: "User & Admin Stats" },
+  { href: "/stats", label: "User Stats" },
+  { href: "/page", label: "Page Inspector" },
   { href: "/title-grep", label: "Title Grep" },
   { href: "/template-count", label: "TemplateCount" },
-  { href: "/listener", label: "Recent Changes Listener" },
-  { href: "/sources", label: "Shared Source Finder" },
+  { href: "/listener", label: "Listener" },
+  { href: "/sources", label: "Sources" },
   { href: "/help", label: "Help" },
 ];
 
@@ -43,13 +45,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </Link>
             ))}
           </nav>
-          <ThemeToggle />
+          <div className="header-tools">
+            <WikiSwitcherSlot />
+            <ThemeToggle />
+          </div>
         </header>
         <main>{children}</main>
         <footer className="site-footer">
           <p>Made for MIS325</p>
           <p className="muted">
-            Uses public data from English Wikipedia. Not affiliated with the Wikimedia Foundation.
+            Uses public data from Wikimedia wikis. Not affiliated with the Wikimedia Foundation.
           </p>
         </footer>
       </body>

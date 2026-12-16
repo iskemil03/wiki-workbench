@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { apiGet, wikiLink } from "@/lib/wiki";
+import { apiGet, currentWiki, wikiLink } from "@/lib/wiki";
 import { diffUrl, editWarPages, findRestores, formatDuration, plainComment, type Restore, type Rev } from "@/lib/reverts";
 import ExampleButton from "@/components/ExampleButton";
 import Hint from "@/components/Hint";
 
 const STREAM = "https://stream.wikimedia.org/v2/stream/recentchange";
-const WATCH_KEY = "ww-listener-watch";
-const REVIEWED_KEY = "ww-listener-reviewed";
+// Watch lists and review marks are kept per wiki.
+const WATCH_KEY = `ww-listener-watch:${currentWiki()}`;
+const REVIEWED_KEY = `ww-listener-reviewed:${currentWiki()}`;
 const MAX_WATCH = 10;
 const HISTORY = 50; // past revisions scanned per page
 const EXAMPLE = ["Cristiano Ronaldo", "Taylor Swift", "Earth"];
@@ -59,7 +60,7 @@ async function loadPage(title: string) {
     redirects: 1,
   });
   const page = data.query?.pages?.[0];
-  if (!page || page.missing || page.invalid) throw new Error(`"${title}" does not exist on English Wikipedia.`);
+  if (!page || page.missing || page.invalid) throw new Error(`"${title}" does not exist on ${currentWiki()}.`);
   const revs = [...(page.revisions ?? [])].reverse();
   return {
     info: { title: page.title, protection: describeProtection(page.protection) },
@@ -145,12 +146,14 @@ export default function ListenerTool() {
   // The live feed: Wikimedia's public recent-changes stream, filtered in the browser.
   useEffect(() => {
     if (!running) return;
+    const host = currentWiki();
     const es = new EventSource(STREAM);
     es.onopen = () => setStatus("Listening for edits to your pages…");
     es.onerror = () => setStatus("Connection dropped. Reconnecting…");
     es.onmessage = async (msg) => {
       let ev: {
         wiki: string;
+        server_name: string;
         type: string;
         title: string;
         user: string;
@@ -164,7 +167,7 @@ export default function ListenerTool() {
       } catch {
         return;
       }
-      if (ev.wiki !== "enwiki" || ev.type !== "edit" || !ev.revision) return;
+      if (ev.server_name !== host || ev.type !== "edit" || !ev.revision) return;
       if (!watchRef.current.some((w) => w.title === ev.title)) return;
       setLive((prev) =>
         [

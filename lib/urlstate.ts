@@ -1,3 +1,5 @@
+import { currentWiki, DEFAULT_WIKI } from "@/lib/wiki";
+
 // Keeps a tool's inputs in the page address (?user=...&from=...), so any
 // search can be bookmarked or shared as a link. Nothing is stored on a server.
 
@@ -21,6 +23,8 @@ export function readUrl<T extends Plain>(defaults: T): T | null {
 // Replaces the address with the given values (empty values are left out).
 export function writeUrl(values: Plain) {
   const params = new URLSearchParams();
+  const wiki = currentWiki();
+  if (wiki !== DEFAULT_WIKI) params.set("wiki", wiki);
   for (const [k, v] of Object.entries(values)) {
     if (v === "" || v === false) continue;
     params.set(k, typeof v === "boolean" ? "1" : String(v));

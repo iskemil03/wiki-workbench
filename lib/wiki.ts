@@ -1,4 +1,5 @@
-// Small helpers for reading public data from the English Wikipedia Action API.
+// Small helpers for reading public data from a Wikimedia wiki's Action API.
+// The wiki defaults to English Wikipedia and can be switched in the header.
 // All requests run in the browser; `origin=*` enables anonymous CORS.
 //
 // Being polite to Wikimedia's servers (https://www.mediawiki.org/wiki/API:Etiquette):
@@ -8,7 +9,32 @@
 // - every request names this tool via the Api-User-Agent header
 // - long result lists stop after a fixed number of pages and are marked partial
 
-export const API = "https://en.wikipedia.org/w/api.php";
+export const DEFAULT_WIKI = "en.wikipedia.org";
+const WIKI_KEY = "ww-wiki";
+
+// Only Wikimedia-hosted wikis: they allow anonymous browser requests (origin=*).
+const WIKIMEDIA_HOST =
+  /^([a-z0-9-]+\.)?(wikipedia|wiktionary|wikibooks|wikinews|wikiquote|wikisource|wikiversity|wikivoyage)\.org$|^(commons|meta|species)\.wikimedia\.org$|^www\.mediawiki\.org$/;
+
+export function isWikimediaHost(host: string) {
+  return WIKIMEDIA_HOST.test(host);
+}
+
+// The wiki in use: a ?wiki= link wins, then the saved choice, then English Wikipedia.
+export function currentWiki(): string {
+  if (typeof window === "undefined") return DEFAULT_WIKI;
+  const fromUrl = new URLSearchParams(window.location.search).get("wiki");
+  if (fromUrl && isWikimediaHost(fromUrl)) return fromUrl;
+  const saved = localStorage.getItem(WIKI_KEY);
+  return saved && isWikimediaHost(saved) ? saved : DEFAULT_WIKI;
+}
+
+export function setWiki(host: string) {
+  if (host === DEFAULT_WIKI) localStorage.removeItem(WIKI_KEY);
+  else localStorage.setItem(WIKI_KEY, host);
+}
+
+const apiUrl = () => `https://${currentWiki()}/w/api.php`;
 const USER_AGENT = "WikiWorkbench/0.1 (MIS325 student project; https://github.com/iskemil03/wiki-workbench)";
 const PAUSE_MS = 250;
 const CACHE_MS = 10 * 60 * 1000;
@@ -28,7 +54,7 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
 export type Params = Record<string, string | number | undefined>;
 
 export async function apiGet<T = unknown>(params: Params): Promise<T> {
-  const url = new URL(API);
+  const url = new URL(apiUrl());
   const all: Params = { format: "json", formatversion: 2, origin: "*", maxlag: 5, ...params };
   for (const [k, v] of Object.entries(all)) {
     if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
@@ -100,5 +126,32 @@ export function nsName(ns: number): string {
 }
 
 export function wikiLink(title: string): string {
-  return `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
+  return `https://${currentWiki()}/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
 }
+
+export function diffUrl(from: number, to: number) {
+  return `https://${currentWiki()}/w/index.php?diff=${to}&oldid=${from}`;
+}
+
+// Removes the namespace prefix ("Template:", or a translated one like "Vorlage:").
+export function stripNs(title: string, ns: number) {
+  return ns === 0 ? title : title.slice(title.indexOf(":") + 1);
+}
+
+export const WIKIS: { host: string; label: string }[] = [
+  { host: "en.wikipedia.org", label: "English Wikipedia" },
+  { host: "de.wikipedia.org", label: "German Wikipedia" },
+  { host: "fr.wikipedia.org", label: "French Wikipedia" },
+  { host: "es.wikipedia.org", label: "Spanish Wikipedia" },
+  { host: "it.wikipedia.org", label: "Italian Wikipedia" },
+  { host: "pt.wikipedia.org", label: "Portuguese Wikipedia" },
+  { host: "ru.wikipedia.org", label: "Russian Wikipedia" },
+  { host: "ja.wikipedia.org", label: "Japanese Wikipedia" },
+  { host: "zh.wikipedia.org", label: "Chinese Wikipedia" },
+  { host: "simple.wikipedia.org", label: "Simple English Wikipedia" },
+  { host: "en.wiktionary.org", label: "English Wiktionary" },
+  { host: "en.wikivoyage.org", label: "English Wikivoyage" },
+  { host: "commons.wikimedia.org", label: "Wikimedia Commons" },
+  { host: "meta.wikimedia.org", label: "Meta-Wiki" },
+  { host: "www.mediawiki.org", label: "MediaWiki.org" },
+];
