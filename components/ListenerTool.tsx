@@ -4,17 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { apiGet, currentWiki, wikiLink } from "@/lib/wiki";
 import { diffUrl, editWarPages, findRestores, formatDuration, plainComment, type Restore, type Rev } from "@/lib/reverts";
 import ExampleButton from "@/components/ExampleButton";
+import Sparkline, { toDays, totalViews, type DayValue } from "@/components/Sparkline";
 import Hint from "@/components/Hint";
 
 const STREAM = "https://stream.wikimedia.org/v2/stream/recentchange";
 // Watch lists and review marks are kept per wiki.
 const WATCH_KEY = `ww-listener-watch:${currentWiki()}`;
 const REVIEWED_KEY = `ww-listener-reviewed:${currentWiki()}`;
+const NOTIFY_KEY = "ww-listener-notify";
 const MAX_WATCH = 10;
 const HISTORY = 50; // past revisions scanned per page
 const EXAMPLE = ["Cristiano Ronaldo", "Taylor Swift", "Earth"];
 
-type PageInfo = { title: string; protection: string };
+type PageInfo = { title: string; protection: string; views?: DayValue[] };
 type LiveEdit = { revid: number; oldid: number; title: string; user: string; comment: string; time: number; sizeDiff: number };
 
 function load<T>(key: string, fallback: T): T {
@@ -48,12 +50,14 @@ async function loadPage(title: string) {
         invalid?: boolean;
         protection?: { type: string; level: string; expiry: string }[];
         revisions?: Rev[];
+        pageviews?: Record<string, number | null>;
       }[];
     };
   }>({
     action: "query",
     titles: title,
-    prop: "revisions|info",
+    prop: "revisions|info|pageviews",
+    pvipdays: 30,
     inprop: "protection",
     rvprop: "ids|timestamp|user|comment|sha1|size",
     rvlimit: HISTORY,
@@ -63,7 +67,7 @@ async function loadPage(title: string) {
   if (!page || page.missing || page.invalid) throw new Error(`"${title}" does not exist on ${currentWiki()}.`);
   const revs = [...(page.revisions ?? [])].reverse();
   return {
-    info: { title: page.title, protection: describeProtection(page.protection) },
+    info: { title: page.title, protection: describeProtection(page.protection), views: toDays(page.pageviews) },
     restores: findRestores(page.title, revs),
   };
 }
@@ -87,7 +91,16 @@ export default function ListenerTool() {
   }, [watch]);
   useEffect(() => localStorage.setItem(REVIEWED_KEY, JSON.stringify(reviewed)), [reviewed]);
 
+  // Restore ids already shown, so the live feed can tell which ones are new.
+  const known = useRef(new Set<number>());
+  const [notify, setNotify] = useState(() => localStorage.getItem(NOTIFY_KEY) === "1");
+  const notifyRef = useRef(notify);
+  useEffect(() => {
+    notifyRef.current = notify;
+  }, [notify]);
+
   function mergeRestores(found: Restore[]) {
+    for (const r of found) known.current.add(r.restore.revid);
     setRestores((prev) => {
       const byId = new Map(prev.map((r) => [r.restore.revid, r]));
       for (const r of found) byId.set(r.restore.revid, r);
@@ -186,8 +199,16 @@ export default function ListenerTool() {
       // A new edit on a watched page: check whether it was an exact restore.
       try {
         const { info, restores: found } = await loadPage(ev.title);
+        const fresh = found.filter((r) => !known.current.has(r.restore.revid));
         setWatch((prev) => prev.map((p) => (p.title === info.title ? info : p)));
         mergeRestores(found);
+        // Desktop notification for restores that just happened (a standard browser feature).
+        if (notifyRef.current && "Notification" in window && Notification.permission === "granted")
+          for (const r of fresh)
+            new Notification(`Restore on ${r.title}`, {
+              body: `${r.restore.user ?? "Someone"} undid ${r.revertedCount} edit${r.revertedCount === 1 ? "" : "s"} by ${r.firstReverted.user ?? "(hidden)"} after ${formatDuration(r.delayMs)}.`,
+              tag: String(r.restore.revid),
+            });
       } catch {
         /* ignore; the next edit will try again */
       }
@@ -213,6 +234,35 @@ export default function ListenerTool() {
   const toggleReviewed = (id: number) =>
     setReviewed((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(-500)));
   const shown = hideReviewed ? restores.filter((r) => !isReviewed(r)) : restores;
+  const [sel, setSel] = useState(0);
+  const selIndex = Math.min(sel, Math.max(0, shown.length - 1));
+
+  // Keyboard shortcuts for working through the list, Huggle-style.
+  const keyState = useRef({ shown, selIndex });
+  useEffect(() => {
+    keyState.current = { shown, selIndex };
+  });
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      const { shown: list, selIndex: i } = keyState.current;
+      const cur = list[i];
+      if (e.key === "j") setSel(Math.min(i + 1, list.length - 1));
+      else if (e.key === "k") setSel(Math.max(i - 1, 0));
+      else if (e.key === "r" && cur) toggleReviewed(cur.restore.revid);
+      else if (e.key === "o" && cur) window.open(diffUrl(cur.lastReverted.revid, cur.restore.revid), "_blank", "noopener");
+      else if (e.key === "u" && cur) window.open(diffUrl(cur.restoredTo.revid, cur.lastReverted.revid), "_blank", "noopener");
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    document.querySelector("tr.sel")?.scrollIntoView({ block: "nearest" });
+  }, [selIndex]);
   const watchedTitles = new Set(watch.map((w) => w.title));
 
   return (
@@ -280,6 +330,14 @@ export default function ListenerTool() {
                     {wars.has(w.title) && <span className="badge war">edit war?</span>}
                   </td>
                   <td className="muted">{w.protection}</td>
+                  <td className="spark-cell" title="Daily views, last 30 days">
+                    {w.views && w.views.length > 0 && (
+                      <>
+                        <Sparkline data={w.views} label={`Daily views of ${w.title}, last 30 days`} />
+                        <span className="muted spark-total">{totalViews(w.views).toLocaleString()} views / 30 days</span>
+                      </>
+                    )}
+                  </td>
                   <td className="num">
                     {restores.filter((r) => r.title === w.title).length} restores found
                   </td>
@@ -305,11 +363,30 @@ export default function ListenerTool() {
         <div className="panel">
           <div className="panel-head">
             <h2>Exact restores ({shown.length})</h2>
+            <button
+              type="button"
+              className={`chip ${notify ? "on" : ""}`}
+              aria-pressed={notify}
+              onClick={async () => {
+                if (!notify && "Notification" in window && Notification.permission !== "granted") {
+                  const p = await Notification.requestPermission();
+                  if (p !== "granted") return setError("Notifications are blocked for this site in your browser settings.");
+                }
+                localStorage.setItem(NOTIFY_KEY, notify ? "0" : "1");
+                setNotify(!notify);
+              }}
+            >
+              {notify ? "🔔 Notifications on" : "🔕 Notify me of new restores"}
+            </button>
             <label className="check">
               <input type="checkbox" checked={hideReviewed} onChange={(e) => setHideReviewed(e.target.checked)} />
               Hide reviewed
             </label>
           </div>
+          <p className="muted kbd-help">
+            Keyboard: <kbd>j</kbd>/<kbd>k</kbd> move · <kbd>r</kbd> mark reviewed · <kbd>o</kbd> open the restore ·{" "}
+            <kbd>u</kbd> open what was undone
+          </p>
           {shown.length === 0 ? (
             <p className="muted">None found yet.</p>
           ) : (
@@ -325,8 +402,13 @@ export default function ListenerTool() {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r) => (
-                  <tr key={r.restore.revid} className={isReviewed(r) ? "dim" : ""}>
+                {shown.map((r, i) => (
+                  <tr
+                    key={r.restore.revid}
+                    className={`${isReviewed(r) ? "dim" : ""} ${i === selIndex ? "sel" : ""}`}
+                    onClick={() => setSel(i)}
+                    aria-selected={i === selIndex}
+                  >
                     <td>
                       <a href={wikiLink(r.title)} target="_blank" rel="noreferrer">
                         {r.title}

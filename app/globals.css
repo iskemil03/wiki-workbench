@@ -126,7 +126,7 @@ tr.dim td { opacity: 0.5; }
 .panel + .panel { margin-top: 16px; }
 
 /* User summary (XTools-style) */
-.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 4px 0 16px; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 4px 0 16px; }
 .summary > div { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
 .stat-value.small { font-size: 1.05rem; padding-top: 4px; }
 
@@ -276,3 +276,15 @@ button.theme-toggle { margin-left: 0; }
 .wiki-switch button.link { color: #fff; }
 .wiki-error { position: absolute; top: 110%; right: 0; background: var(--error-bg); color: var(--fg); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; white-space: nowrap; z-index: 5; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+.spark { width: 100%; display: block; }
+.spark-bar { fill: var(--series-sel); }
+.spark g:hover .spark-bar { fill: var(--accent); }
+.spark-cell { width: 140px; }
+.spark-total { display: block; font-size: 0.72rem; }
+.th-spark { display: block; width: 90px; margin: 4px auto 0; }
+tr.sel td { background: var(--accent-soft); }
+tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+kbd { font-family: ui-monospace, monospace; font-size: 0.8em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--card); }
+.kbd-help { margin: 0 0 6px; }
+button.chip.on { border-color: var(--accent); color: var(--accent); }
+.panel-head .chip { margin-left: auto; }

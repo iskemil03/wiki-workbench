@@ -6,13 +6,14 @@ import { clearRecent, loadRecent, saveRecent } from "@/lib/storage";
 import { downloadCsv } from "@/lib/csv";
 import { extractCitations, type Citation } from "@/lib/citations";
 import ExampleButton from "@/components/ExampleButton";
+import Sparkline, { toDays, totalViews, type DayValue } from "@/components/Sparkline";
 import Hint from "@/components/Hint";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import { readUrl, writeUrl } from "@/lib/urlstate";
 
 type Query = { titles: string };
 type Filter = "shared" | "unique" | "all";
-type Article = { title: string; count: number };
+type Article = { title: string; count: number; views?: DayValue[] };
 type Source = Citation & { in: Set<string> };
 
 const RECENT_KEY = "ww-sources-recent";
@@ -59,6 +60,17 @@ export default function SourceFinderTool() {
           s.in.add(title);
           all.set(c.key, s);
         }
+      }
+      // One extra request: 30 days of readers for all the articles at once.
+      const pv = await apiGet<{ query?: { pages?: { title: string; pageviews?: Record<string, number | null> }[] } }>({
+        action: "query",
+        titles: arts.map((a) => a.title).join("|"),
+        prop: "pageviews",
+        pvipdays: 30,
+      });
+      for (const p of pv.query?.pages ?? []) {
+        const a = arts.find((x) => x.title === p.title);
+        if (a) a.views = toDays(p.pageviews);
       }
       setArticles(arts);
       setSources([...all.values()].sort((a, b) => b.in.size - a.in.size || a.label.localeCompare(b.label)));
@@ -230,6 +242,11 @@ export default function SourceFinderTool() {
                         </a>
                         <br />
                         <span className="muted">{a.count} cited</span>
+                        {a.views && a.views.length > 0 && (
+                          <span className="th-spark" title={`${totalViews(a.views).toLocaleString()} views in the last 30 days`}>
+                            <Sparkline data={a.views} height={18} label={`Daily views of ${a.title}, last 30 days`} />
+                          </span>
+                        )}
                       </th>
                     ))}
                   </tr>
